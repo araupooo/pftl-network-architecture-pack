@@ -1,0 +1,153 @@
+{
+  "absence": {
+    "apikey_hits": 0,
+    "discovery_hits": 0,
+    "keepalive_hits": 0,
+    "scoring_hits": 0
+  },
+  "agent_surfaces": {
+    "tools_entries": 20,
+    "transport_subcommands": 18,
+    "wallet_proxy_scripts": {
+      "test": "node run_tests.js"
+    }
+  },
+  "checks": {
+    "failed": 0,
+    "failed_ids": [],
+    "passed": 132,
+    "skipped": 0,
+    "total": 132
+  },
+  "consensus": {
+    "heartbeat_interval_ms": 300000,
+    "max_view_timeout_ms": 300000,
+    "quorum_n6": 5,
+    "view_timeout_ms": 30000
+  },
+  "fastpay": {
+    "idle_timeout_secs": 300,
+    "max_connections": 128,
+    "methods": {
+      "METHOD_OWNED_APPLY_V3_FAST": 2,
+      "METHOD_OWNED_APPLY_V3_FULL": 3,
+      "METHOD_OWNED_SIGN_V3": 1
+    }
+  },
+  "genesis_registry": {},
+  "hello_envelope": {
+    "health_nonce_len": 96,
+    "hello_fields": [
+      "schema",
+      "topology_id",
+      "node_id",
+      "chain_id",
+      "genesis_hash",
+      "protocol_version",
+      "state_root",
+      "block_height",
+      "block_tip_hash"
+    ]
+  },
+  "lane_export": {
+    "guest_identity_rs_hits": 0,
+    "lane_export_transport_hits": 1
+  },
+  "pin": {
+    "commit": "719b949adf682bc5675045b649af1031f095ab7f",
+    "commit_short": "719b949a",
+    "head_verified": true,
+    "parent": "e1bdf889ee4fca04b5008b5d180a9f40c409411d",
+    "parent_short": "e1bdf889",
+    "source_files": 46,
+    "source_files_total": 46,
+    "subject": "chore(lane-export): record pft-lane-export SP1 guest identity at e1bdf889e (#499)"
+  },
+  "placement": {
+    "country_cap": 4,
+    "provider_cap": 2
+  },
+  "plaintext": {
+    "plaintext_quote_line": 2260,
+    "tls_library_hits_in_transport": 0
+  },
+  "replica": {
+    "profiles": 3
+  },
+  "rpc": {
+    "generated_utc": "2026-12-01T10:04:43Z",
+    "git_dirty": true,
+    "git_revision": "e4be40e8cf03cd33dea9b61954d1c7ae6af8c369",
+    "postures": {
+      "authorized_protocol_mutation_public": 12,
+      "controlled_write_gated": 17,
+      "operator_or_local_only": 40,
+      "owned_lane_gated": 9,
+      "privacy_alpha_gated": 4,
+      "private_action_gated": 2,
+      "read_only_public": 93
+    },
+    "sdk_method_consts_protocol_requests": 108,
+    "sdk_method_consts_total": 111,
+    "total_methods": 177
+  },
+  "tables": {
+    "inventory_posture_sum": 177,
+    "quorum_n6": 5,
+    "timeout_view0_ms": 30000,
+    "timeout_view16_ms": 300000
+  },
+  "topology": {
+    "base_port": 26650,
+    "peer_fields": [
+      "node_id",
+      "host",
+      "p2p_port",
+      "rpc_port",
+      "p2p_address"
+    ],
+    "registry_ops_found": 5,
+    "topology_fields": [
+      "topology_id",
+      "chain_id",
+      "genesis_hash",
+      "protocol_version",
+      "peers"
+    ],
+    "validators_observed": 6
+  },
+  "vote_rpcs": {
+    "fastswap": {
+      "authorized_protocol_mutation_public": true,
+      "controlled_write_allowed_when_enabled": false,
+      "method": "fastswap_new_round_vote",
+      "node_dispatch": false,
+      "notes": "unsigned request for an already-prepared swap; active validator persists and signs its recovery vote",
+      "owned_lane_allowed_when_enabled": false,
+      "posture": "authorized_protocol_mutation_public",
+      "privacy_alpha_allowed_when_enabled": false,
+      "python_client": false,
+      "remote_enabled_by_default": true,
+      "remote_read_allowed": false,
+      "remote_rpc_implemented": true,
+      "requires_finality_submit_switch": false,
+      "sdk_constant": true
+    },
+    "timeout_vote": {
+      "authorized_protocol_mutation_public": false,
+      "controlled_write_allowed_when_enabled": true,
+      "method": "consensus_v2_timeout_vote",
+      "node_dispatch": false,
+      "notes": "",
+      "owned_lane_allowed_when_enabled": false,
+      "posture": "controlled_write_gated",
+      "privacy_alpha_allowed_when_enabled": false,
+      "python_client": false,
+      "remote_enabled_by_default": false,
+      "remote_read_allowed": false,
+      "remote_rpc_implemented": true,
+      "requires_finality_submit_switch": true,
+      "sdk_constant": false
+    }
+  }
+}

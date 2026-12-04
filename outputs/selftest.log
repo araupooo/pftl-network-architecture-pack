@@ -1,0 +1,37 @@
+=== netarch harness self-tests ===
+  PASS quorum(6) == 5 (observed fleet)
+  PASS quorum(4) == 3
+  PASS quorum(3) == 3
+  PASS quorum(1) == 1
+  PASS quorum(12) == 9
+  PASS quorum(0) raises
+  PASS quorum model matches EXPECTED quorum_n6
+  PASS a 2-validator minority cannot reach quorum
+  PASS view timeout view 0 is 30 s
+  PASS view timeout view 1 is 60 s
+  PASS view timeout view 4 is 480 s, capped at 300 s
+  PASS view timeout view 16 is capped at 300 s
+  PASS view timeout view 100 is capped at 300 s
+  PASS view timeout never drops below the base
+  PASS struct_fields parses NetworkTopology
+  PASS struct_fields returns [] for a missing struct
+  PASS struct_fields captures private (non-pub) fields too
+  PASS find_line returns the first match (1-based)
+  PASS find_line returns None when absent
+  PASS find_all_lines lists every match
+  PASS count_occurrences counts regex matches per line
+  PASS tally_inventory counts the total
+  PASS tally_inventory tallies postures
+  PASS tally_inventory counts distinct names
+  PASS tally_inventory counts sdk_constant / node_dispatch / remote
+  PASS tally_inventory spots a duplicated method name
+  PASS grep_tree absence pattern finds nothing in a clean tree
+  PASS grep_tree finds a discovery hit with file + line
+  PASS grep_tree honours the extension filter (.md read, .bin skipped)
+  PASS read_head_sha missing .git -> None
+  PASS read_head_sha detached HEAD
+  PASS read_head_sha branch ref (loose)
+  PASS read_head_sha branch ref (packed-refs)
+  PASS read_head_sha other SHA is returned as-is
+
+RESULT: all 34 self-tests PASSED

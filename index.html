@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PFTL Network-Architecture and Agent-Integration Evidence Pack</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2em auto; padding: 0 1em; line-height: 1.5; }
+h1 { font-size: 1.6em; } h2 { font-size: 1.2em; margin-top: 1.5em; }
+table { border-collapse: collapse; margin: 1em 0; }
+td, th { border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: right; }
+td:first-child, th:first-child { text-align: left; }
+.warn { background: #fff8e1; border-left: 4px solid #f9a825; padding: 0.6em 1em; }
+code { background: #f2f2f2; padding: 0 0.3em; }
+</style>
+</head>
+<body>
+<h1>PFTL Network-Architecture and Agent-Integration Evidence Pack</h1>
+<p>Is the PFTL validator network a static, closed, registry-driven
+clique — and where are its agent surfaces unauthenticated?
+<strong>Every finding below is located in the pinned source
+(postfiatl1v2 @ 719b949a) by a reproducible, deterministic,
+stdlib-only harness.</strong> All 132 harness checks PASSED
+(0 failed, 0 skipped); all 34 audit self-tests PASSED; all 8
+mutation tests DETECTED. Method: the harness statically inspects the
+pinned source (it does not execute the chain's Rust/JS), so the
+absence results below are measured greps over the transport trees,
+not deployed-behavior claims.</p>
+
+<div class="warn"><strong>Headline finding: the fastswap new-round vote
+is an unsigned RPC request, remotely enabled by default.</strong> Any
+caller who can reach a validator's rpc-serve can trigger new-round
+votes for already-prepared swaps with no credential. Both vote
+requests are unsigned (`RpcRequest::empty`) and both resulting votes
+are durably signed by the validator — the difference is the exposure
+gate: consensus_v2_timeout_vote is controlled-write-gated and requires
+the operator's finality-submit switch. The pack's R1 is to
+authenticate the fastswap vote, not the timeout vote.</div>
+
+<h2>Findings</h2>
+<ul>
+<li>The network is a static closed validator clique: every peer is
+named in a topology JSON file and a validator-registry JSON file. No
+DHT, no Kademlia, no libp2p, no gossipsub, no QUIC, no PEX — 0
+discovery hits, 0 scoring hits, 0 API-key hits, 0 keepalive hits in
+the transport trees.</li>
+<li>Validator P2P is plain TCP, one JSON object per line. The codebase
+calls it "plaintext unauthenticated traffic"; no TLS library is
+referenced in the transport files. Protection is application-layer:
+topology/registry membership, per-envelope ML-DSA-65 signatures over
+a domain-bound auth message, payload-hash binding, 96-char health
+nonces. FastPay RPC v2 is the TLS 1.3 exception (3 methods, mTLS
+optional).</li>
+<li>BFT quorum is (2n/3)+1 — quorum 5 of 6 observed validators. View
+timeout 30 s, doubling per view to a 300 s cap; heartbeat block after
+300 s idle.</li>
+<li>177 methods in the inventory (93 read-only public, 12 public
+protocol mutations, 17 controlled-write gated, 9 owned-lane, 4
+privacy-alpha, 2 private-action, 40 operator/local-only, 0
+unclassified) — tallied from the committed inventory JSON (generated
+2026-12-01 from e4be40e8, dirty tree); 111 METHOD_ constants in
+crates/rpc_sdk/src cross-check the pin.</li>
+<li>8 transport topics, 18 transport CLI subcommands, 20 tools/
+entries, 6 observed validators (quorum 5). The governance agent is
+local/file-based (no listener); the Task Node binding contract uses
+context postfiat-l1-v2/tasknode-validator-binding/v1 with a 1952-byte
+public key and a 3309-byte signature; the constrained signer is
+owner-only over a Unix socket with at most 4,096 durable idempotency
+records.</li>
+<li>Placement caps (≤2 of 12 per provider, ≤4 of 12 per country) are
+proposed in docs and enforced only by the offline preflight script,
+not by the node. The registry and topology are local files;
+topology-file distribution is an operator process, not code, while
+registry state propagates through committed blocks.</li>
+<li>3 UNTESTABLE claims (C48, C51, C52): the exact #499 file
+diff, a topology-file distribution protocol, and live fleet behaviour
+beyond the doc observation are not verifiable from the pinned source.</li>
+</ul>
+
+<h2>Contents</h2>
+<ul>
+<li><code>reports/research-report.md</code> — the research-first
+report: the validator topology, message and consensus transport, the
+RPC surface, the agent-integration endpoints, the failure modes, the
+published baselines (gossipsub, CometBFT PEX, XRPL UNL), the transport
+security analysis, and the unverified items — with the vote-RPC
+correction recorded (§2.3, §4.4).</li>
+<li><code>audit/</code> — <code>parameters.py</code> (pin, RPC-inventory
+provenance, EXPECTED tables, the 46-file source inventory),
+<code>run_audit.py</code> (the 132-check harness),
+<code>selftest.py</code> (34 self-tests).</li>
+<li><code>outputs/</code> — <code>results.json</code>,
+<code>inventory.txt</code>, <code>provenance.json</code>,
+<code>selftest.log</code>, <code>audit.log</code> (all
+deterministic), <code>run_all_console.txt</code>,
+<code>clean_reproduce.log</code>.</li>
+<li><code>reports/</code> — <code>inventory.md</code>,
+<code>gap-analysis.md</code> (12 gaps),
+<code>failure-modes.md</code> (8 failure modes),
+<code>remediation-guide.md</code> (8 severity-ranked remediations),
+<code>claim-index.md</code> (52 claims with machine-checked output
+pointers).</li>
+<li><code>scripts/</code> — <code>run_all.sh</code>,
+<code>sync_narrative.py</code>, <code>check_narrative.py</code>,
+<code>check_claims.py</code>, <code>make_manifests.sh</code>,
+<code>verify_digests.sh</code>, <code>mutation_tests.py</code>,
+<code>clean_reproduce.sh</code>.</li>
+</ul>
+
+<h2>Reproduce</h2>
+<pre>bash scripts/run_all.sh          # full pipeline (needs a checkout at the pin)
+bash scripts/clean_reproduce.sh  # fresh-copy proof
+python3 scripts/mutation_tests.py
+sh scripts/verify_digests.sh</pre>
+<p>The harness reads the pinned checkout from
+<code>NETARCH_SOURCE_DIR</code>, else <code>.source/postfiatl1v2</code>,
+else <code>/tmp/pftl1v2</code>. Obtain the checkout first (the
+operator or CI performs the clone; <code>run_all.sh</code> never
+clones by itself). If <code>/tmp</code> is full, set
+<code>NETARCH_TMPDIR</code> to a scratch directory with room before
+running <code>clean_reproduce.sh</code>.</p>
+</body>
+</html>

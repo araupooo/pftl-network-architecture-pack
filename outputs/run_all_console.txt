@@ -1,0 +1,286 @@
+=== pftl network-architecture pack ===
+pack: . (relative path; absolute paths are never printed)
+python: Python 3.12.3
+
+pinned source: postfiatorg/postfiatl1v2 @ 719b949a
+source dir: (resolved; absolute paths are never printed)
+
+--- 1. self-tests (unedited log -> outputs/selftest.log) ---
+self-test exit code: 0
+=== netarch harness self-tests ===
+  PASS quorum(6) == 5 (observed fleet)
+  PASS quorum(4) == 3
+  PASS quorum(3) == 3
+  PASS quorum(1) == 1
+  PASS quorum(12) == 9
+  PASS quorum(0) raises
+  PASS quorum model matches EXPECTED quorum_n6
+  PASS a 2-validator minority cannot reach quorum
+  PASS view timeout view 0 is 30 s
+  PASS view timeout view 1 is 60 s
+  PASS view timeout view 4 is 480 s, capped at 300 s
+  PASS view timeout view 16 is capped at 300 s
+  PASS view timeout view 100 is capped at 300 s
+  PASS view timeout never drops below the base
+  PASS struct_fields parses NetworkTopology
+  PASS struct_fields returns [] for a missing struct
+  PASS struct_fields captures private (non-pub) fields too
+  PASS find_line returns the first match (1-based)
+  PASS find_line returns None when absent
+  PASS find_all_lines lists every match
+  PASS count_occurrences counts regex matches per line
+  PASS tally_inventory counts the total
+  PASS tally_inventory tallies postures
+  PASS tally_inventory counts distinct names
+  PASS tally_inventory counts sdk_constant / node_dispatch / remote
+  PASS tally_inventory spots a duplicated method name
+  PASS grep_tree absence pattern finds nothing in a clean tree
+  PASS grep_tree finds a discovery hit with file + line
+  PASS grep_tree honours the extension filter (.md read, .bin skipped)
+  PASS read_head_sha missing .git -> None
+  PASS read_head_sha detached HEAD
+  PASS read_head_sha branch ref (loose)
+  PASS read_head_sha branch ref (packed-refs)
+  PASS read_head_sha other SHA is returned as-is
+
+RESULT: all 34 self-tests PASSED
+
+--- 2. run the network-architecture harness (unedited log -> outputs/audit.log) ---
+harness exit code: 0
+=== pftl network-architecture audit ===
+pack: . (relative path; absolute paths are never printed)
+python: 3.12.3
+
+CHECK pin/head PASS — pinned HEAD is 719b949a — HEAD 719b949adf682bc5675045b649af1031f095ab7f
+CHECK pin/source-files PASS — all harness source files exist — 46/46 present
+
+CHECK tables/quorum-n6 PASS — quorum model gives 5 for 6 validators — quorum(6) = 5
+CHECK tables/timeout-model PASS — view-timeout model: 30s view 0, 60s view 1, 300s cap
+CHECK tables/inventory-sum PASS — inventory posture tallies sum to the total (177) — sum 177 vs total 177
+CHECK tables/fastpay-ids PASS — FastPay v2 method ids are 1 / 2 / 3, distinct
+CHECK tables/binding-sizes PASS — binding sizes: pubkey 1952 B, signature 3309 B
+CHECK tables/placement-caps PASS — placement caps: 2 of 12 per provider, 4 of 12 per country
+
+CHECK topo/base-port PASS — DEFAULT_BASE_PORT is 26_650 — line 8: pub const DEFAULT_BASE_PORT: u16 = 26_650;
+CHECK topo/struct-fields PASS — NetworkTopology has the 5 documented fields — fields ['topology_id', 'chain_id', 'genesis_hash', 'protocol_version', 'peers']
+CHECK topo/peer-fields PASS — PeerInfo has the 5 documented fields — fields ['node_id', 'host', 'p2p_port', 'rpc_port', 'p2p_address']
+CHECK topo/port-stepping PASS — p2p ports step by 2 (port_index * 2), rpc by 1 or p2p+1 — topology_from_hosts stepping literals present
+CHECK topo/collision-reject PASS — port collisions on a host are rejected — used_host_ports BTreeSet + collides error present
+CHECK topo/id-hash PASS — topology_id is a hash of the canonical serialisation — topology_with_peers hash_hex call present
+CHECK topo/multiaddr PASS — multiaddr formats /ip4|/ip6|/dns4 ... /tcp/{port} — three multiaddr formats present
+CHECK topo/json-cap PASS — topology/registry JSON reads capped at 8 MiB — line 15
+CHECK topo/read-file PASS — read_topology_file reads the topology JSON from a file path — line 41
+CHECK topo/registry-read PASS — read_transport_validator_registry reads the local registry — line 398
+CHECK topo/registry-file PASS — validator registry file is validator_registry.json — line 8
+CHECK topo/registry-ops PASS — five governed registry operations exist — found 5/5: ['VALIDATOR_REGISTRY_OP_ADMIT', 'VALIDATOR_REGISTRY_OP_REMOVE', 'VALIDATOR_REGISTRY_OP_SUSPEND', 'VALIDATOR_REGISTRY_OP_REACTIVATE', 'VALIDATOR_REGISTRY_OP_ROTATE_KEY']
+CHECK topo/admission-policy PASS — ValidatorAdmissionPolicy with controlled_testnet_v1() — policy struct + controlled_testnet_v1 present
+CHECK topo/fleet-six PASS — six observed validators on v0.5.0-devnet2 — line 57
+
+CHECK hello/struct-fields PASS — TransportHello has the 9 documented fields — fields ['schema', 'topology_id', 'node_id', 'chain_id', 'genesis_hash', 'protocol_version', 'state_root', 'block_height', 'block_tip_hash']
+CHECK hello/no-signature-field PASS — the hello struct carries no signature field — no signature field in TransportHello
+CHECK hello/validate-topology-id PASS — hello validation rejects a topology_id mismatch
+CHECK hello/validate-node-in-topology PASS — hello validation rejects a node id not in the topology
+CHECK hello/validate-chain-domain PASS — hello validation rejects a chain-domain mismatch
+CHECK env/sign-fn PASS — sign_transport_envelope_auth exists — line 56
+CHECK env/verify-fn PASS — validate_transport_envelope_auth exists and rejects a missing auth
+CHECK env/algorithm-pinned PASS — envelope auth pins the algorithm to ML-DSA-65 — line 162
+CHECK env/registry-key-check PASS — envelope auth checks the signer key against the local registry
+CHECK env/auth-message-domain PASS — transport_auth_message binds topology/chain/genesis/protocol
+CHECK env/payload-binding PASS — verify_message_payload re-derives payload hash + message id
+CHECK env/health-nonce PASS — health validation requires a 96-char lowercase-hex nonce — line 319
+
+CHECK plaintext/quote PASS — bind-host validator names the traffic 'plaintext unauthenticated' — line 2260
+CHECK plaintext/no-tls-transport PASS — no TLS library is referenced in the validator P2P transport files — 0 hits
+CHECK plaintext/rustls-node-dep PASS — rustls is a dependency of crates/node (used for FastPay v2 + HTTPS) — line 67
+CHECK plaintext/rpc-serve-bind-check PASS — the same bind-host check gates rpc-serve — line 4241
+
+CHECK consensus/quorum-formula PASS — bft_quorum_threshold is (2n/3) + 1 — line 345
+CHECK consensus/leader PASS — leader_for_view selects the deterministic leader per (height, view)
+CHECK consensus/view-timeout-consts PASS — view timeout 30 s, max 300 s, heartbeat 300 s
+CHECK consensus/view-timeout-doubling PASS — view timeout is base * 2^min(view, 16), capped at max
+CHECK consensus/loop-stale PASS — rpc-serve treats the loop as running while the heartbeat is < 60 s old
+CHECK consensus/serve-connections PASS — one transport-validator-serve pass accepts 100_000 connections
+CHECK consensus/timeout-cert-quorum PASS — a timeout certificate needs votes.len() >= quorum for (height, view) — line 2068
+CHECK consensus/send-timeout-vote PASS — the loop signs a timeout vote and sends it to every peer
+CHECK consensus/catch-up PASS — a returning validator pulls missed blocks before voting
+CHECK consensus/catch-up-rpc PASS — rpc_catch_up*() verifies every block's certificate and tip/root
+
+CHECK nodisc/absence PASS — no DHT/Kademlia/QUIC/gossip/libp2p/PEX in the transport trees — 0 hits
+CHECK noscore/absence PASS — no peer scoring / banning / eclipse handling in the transport trees — 0 hits
+CHECK noapikey/absence PASS — no API key / bearer token / Authorization on the RPC + transport files — 0 hits
+CHECK nokeepalive/absence PASS — no TCP keepalive/heartbeat on the P2P channel — 0 hits
+CHECK noredial/comment PASS — no silent redial for non-idempotent vote requests (explicit refusal) — line 3521
+CHECK discovery/no-peer-bootstrap PASS — no dynamic peer-bootstrap / peer-exchange / address-advertisement protocol in the transport trees — 0 hits
+CHECK health/authenticated-probes PASS — authenticated transport health probes exist (peer-health quorum check every 2 s in the batch loop; degraded health clears readiness, logs a warning, pauses progress)
+
+CHECK replica/profiles PASS — RpcServeProfile is Standard / PrivateReplica / PublicReplica — three profiles present
+CHECK replica/no-consensus-key PASS — replicas refuse a data dir holding the validator key file
+CHECK replica/signer-flags-fail-closed PASS — replicas forbid --finality-key-file / --finality-proposal-key-file / --finality-signer-socket
+CHECK replica/loopback-only PASS — replicas require a loopback bind host
+CHECK replica/write-forbidden PASS — replicas forbid finality/batch write flags and mempool submit
+CHECK replica/lag-flag PASS — a replica more than --max-replica-lag-blocks behind refuses reads with replica_lagging — line 393
+
+CHECK fastpay/doc-header-tls13 PASS — FastPay v2 runs over direct TLS 1.3 TCP
+CHECK fastpay/methods PASS — 3 methods: owned_sign_v3 = 1, owned_apply_v3_fast = 2, owned_apply_v3_full = 3
+CHECK fastpay/limits PASS — 128 max concurrent connections, 300 s idle timeout, 200/s burst 400
+CHECK fastpay/mtls-optional PASS — mTLS is optional: tls_client_ca_path is Option, without it with_no_client_auth()
+CHECK fastpay/tls-config-fn PASS — build_fastpay_v2_tls_server_config builds the TLS server config
+CHECK fastpay/spawned-with-rpc-serve PASS — FastPay v2 is spawned alongside rpc-serve
+
+CHECK rpc/inventory-json-total PASS — inventory JSON lists 177 methods — counted 177
+CHECK rpc/inventory-json-postures PASS — inventory JSON posture tallies match the doc summary — tallies {'read_only_public': 93, 'operator_or_local_only': 40, 'controlled_write_gated': 17, 'authorized_protocol_mutation_public': 12, 'owned_lane_gated': 9, 'private_action_gated': 2, 'privacy_alpha_gated': 4}
+CHECK rpc/methods-distinct PASS — all 177 inventory method names are distinct — 177 distinct
+CHECK rpc/inventory-doc-summary PASS — inventory doc summary states 177 / 93 / 12 / 17
+CHECK rpc/inventory-generated-meta PASS — inventory JSON records its generation: 2026-12-01, e4be40e8, dirty — generated 2026-12-01T10:04:43Z, revision e4be40e8cf03, dirty True
+CHECK rpc/sdk-consts-total PASS — 111 distinct METHOD_ constants across crates/rpc_sdk/src — counted 111
+CHECK rpc/sdk-consts-protocol-requests PASS — 108 METHOD_ constants in protocol_requests.rs — counted 108
+CHECK rpc/inventory-sdk-constant PASS — inventory marks 111 methods sdk_constant — counted 111
+CHECK rpc/inventory-node-dispatch PASS — inventory marks 137 methods node_dispatch — counted 137
+CHECK rpc/inventory-remote-enabled PASS — inventory marks 114 methods remote_enabled_by_default — counted 114
+CHECK rpc/rpc-serve-port-required PASS — rpc-serve requires an explicit --port (no default; omission is 'missing --port')
+
+CHECK vote/fastswap-present PASS — fastswap_new_round_vote is in the inventory
+CHECK vote/fastswap-posture PASS — fastswap_new_round_vote posture is authorized_protocol_mutation_public — posture authorized_protocol_mutation_public
+CHECK vote/fastswap-remote-enabled PASS — fastswap_new_round_vote is remote_enabled_by_default
+CHECK vote/fastswap-notes-unsigned PASS — inventory notes say the fastswap vote request is unsigned — notes 'unsigned request for an already-prepared swap; active validator persists and signs its recovery vote'
+CHECK vote/fastswap-no-finality-switch PASS — fastswap_new_round_vote needs no finality-submit switch
+CHECK vote/fastswap-request-empty PASS — fastswap_new_round_vote_request builds an unsigned RpcRequest::empty
+CHECK vote/fastswap-dispatch-sites PASS — fastswap vote is dispatched in rpc_cli.rs (allowlist + handler arm)
+CHECK vote/fastswap-vote-signed PASS — the resulting fastswap vote is durably signed by the validator (sign_new_round_vote + artifact persist)
+CHECK vote/fastswap-handler-requires-prepared PASS — the fastswap handler refuses a new-round vote before prepare (locally prepared swap state required)
+CHECK vote/timeout-present PASS — consensus_v2_timeout_vote is in the inventory
+CHECK vote/timeout-posture PASS — consensus_v2_timeout_vote posture is controlled_write_gated — posture controlled_write_gated
+CHECK vote/timeout-remote-disabled PASS — consensus_v2_timeout_vote is NOT remote_enabled_by_default
+CHECK vote/timeout-finality-switch PASS — consensus_v2_timeout_vote requires the finality-submit switch
+CHECK vote/timeout-node-dispatch-false PASS — consensus_v2_timeout_vote has node_dispatch false
+CHECK vote/timeout-notes-empty PASS — consensus_v2_timeout_vote carries no 'unsigned' note
+CHECK vote/timeout-const PASS — RPC_FINALITY_TIMEOUT_VOTE_METHOD is consensus_v2_timeout_vote
+CHECK vote/timeout-finality-set PASS — the timeout vote is in the finality-gated method set
+CHECK vote/timeout-handler-signs PASS — the RPC handler creates the vote and the validator durably signs it
+CHECK vote/timeout-signing-bytes PASS — consensus_v2_timeout_vote_signing_bytes exists (the vote is signed) — line 468
+CHECK vote/timeout-test-name PASS — in-tree test: consensus_v2_timeout_vote_rpc_is_finality_gated_and_durably_signed
+CHECK vote/timeout-request-empty PASS — the in-tree timeout-vote test builds its request unsigned (RpcRequest::empty, like the fastswap builder)
+CHECK vote/timeout-signer-signs PASS — the validator signer signs timeout votes via the signing bytes
+
+CHECK agent/transport-subcommands PASS — 18 distinct transport-* command strings in cli_dispatch.rs — counted 18
+CHECK agent/transport-subcommands-report PASS — all 15 transport subcommands named in the research report exist — all present
+CHECK agent/governance-local-only PASS — governance agent is local/file-based: no listener, default dir docs/governance/agent
+CHECK agent/binding-context PASS — binding context is postfiat-l1-v2/tasknode-validator-binding/v1
+CHECK agent/binding-sizes PASS — binding pubkey 1952 bytes / 3904 hex, signature 3309 bytes / 6618 hex
+CHECK agent/binding-freshness PASS — registry freshness: reject >3600 s old or >60 s in the future
+CHECK agent/binding-registry-url PASS — canonical registry is the fixed trusted HTTPS URL
+CHECK agent/binding-challenge-format PASS — challenge is the exact UTF-8 string, no newline/trimming/JSON
+CHECK agent/signer-socket PASS — constrained signer accepts bounded JSON over an owner-only Unix socket
+CHECK agent/signer-idempotency PASS — signer retains at most 4,096 durable idempotency records and fails closed
+CHECK agent/wallet-proxy-package PASS — wallet-proxy package has only a test script and no express dependency
+CHECK agent/wallet-proxy-server PASS — wallet-proxy IS a server: http.createServer + WebSocketServer + server.listen when invoked directly
+CHECK agent/wallet-proxy-mutation-auth PASS — wallet-proxy mutation dispatch requires an authenticated principal and an allowed browser Origin
+CHECK agent/tools-count PASS — 20 tool directories under tools/ — counted 20
+CHECK agent/rpc-sdk-exists PASS — Rust RPC SDK exists (protocol_requests.rs + fastswap client)
+CHECK agent/python-client-exists PASS — Python RPC client exists
+
+CHECK place/preflight-exists PASS — placement_preflight.py exists (offline caps checker)
+CHECK place/provider-cap PASS — preflight states at most 2 of 12 seats per hosting-provider family
+CHECK place/country-cap PASS — preflight states at most 4 of 12 seats per country
+CHECK place/thresholds-proposal PASS — the thresholds doc decides nothing — it is a proposal
+CHECK place/thresholds-sections PASS — thresholds doc has §2.1 hosting and §2.2 geographic sections
+CHECK place/caps-not-in-node PASS — no placement-cap enforcement exists in the node code — 0 hits
+CHECK place/governance-bft-quorum PASS — activation-dependent BFT governance quorum enforcement exists (bft_quorum_threshold + governance_bft_quorum_v1)
+
+CHECK lane/lane-export-transport-only PASS — lane-export appears once in the transport files (a proposal-payload field) — 1 hit(s): [('crates/node/src/transport_protocol.rs', 2118, '            external_lane_export_root: proposal.external_lane_export_root.clone(),')]
+CHECK lane/guest-identity-no-code PASS — no Rust code stores a guest_identity (0 hits in *.rs) — 0 hits
+CHECK lane/guest-identity-release-process PASS — the release process records the lane-export guest identity first — release-process.md + programs/pft-lane-export/releases.json present
+CHECK lane/sp1-guest-comments PASS — SP1 guest doc comments exist at consensus_v2.rs:1522 and :1557
+CHECK lane/external-lane-export-cli PASS — an external-lane-export CLI surface exists
+
+CHECK genesis/init-code-exists PASS — local genesis/initialisation code exists (init + init_consensus_v2)
+CHECK genesis/governance-genesis-bundle PASS — governance genesis bundle creation code exists
+CHECK registry/block-propagation PASS — registry state propagates through committed blocks (storage_commit writes the registry file as a compatibility mirror of the authenticated transactional value)
+CHECK registry/catch-up-handles-changes PASS — catch-up handles registry changes from applied blocks (key rotation, removal, admission)
+
+RESULT: all 132 checks PASSED (0 skipped)
+
+--- 3. regenerate deterministic manifests (snapshot transcripts pending) ---
+wrote SHA256SUMS (20 files)
+1de288494530e411f763f388e4b0bbadeea853d8c5559a748781e5366ed45cbb  ./.github/workflows/reproduce.yml
+b4788ee602835ac0bd02fa350410bfa7bb57bbce4daa57508684544d0512c419  ./.gitignore
+552c19a42d9429b3772c7798f440bd77cad14c632ac259ff0aa309539a097ae1  ./CITATIONS.md
+7f3f56d6a3283415aa1bd31e14c924da395291857f8403a2542005e8c1e9b0ee  ./LICENSE
+afc4fe345668df1a1086485128b1ac0ae27c38c98d483de9ed538cbabbbbe0aa  ./audit/parameters.py
+59b6ecce74697db171477d576e24b04840c62b5d3aff6e91287a568e2a404909  ./audit/run_audit.py
+f98ac3417352c0eb1ec5be07dc44c138d48444815f4f9f16a670a5da665a0b61  ./audit/selftest.py
+aa23861e8db5b834b5daf2d3d8816ed4143c9c5103001aacb41bc1fc0d3187de  ./outputs/audit.log
+f2258fa7a919ca3004b5259a2b5ceca4dba93a0c3d7b92d38e624274da75b7e8  ./outputs/inventory.txt
+17d0172f37c68014168355a801c1c086533162252d25857d375c266012388e2a  ./outputs/provenance.json
+5a83fe2379e13c4ca4c9c71029754413bac918dcc88cc79bf8f96eba42f47750  ./outputs/results.json
+703b1cc17da5ecb40400286fba17261575639f9539a63422203d0e4d5cf9543b  ./outputs/selftest.log
+634dee6f1c1ddb86182adb5569a9b7ff43f49f657d2feefccb20da91dd3ae43c  ./scripts/check_claims.py
+ddec9a3c8139a7e5fa711c130018ae5607d287b191874e50d33721b648d276b2  ./scripts/check_narrative.py
+e7e067466855198ffe1ca3a401b2c32364dd908acc6b024f634fcc97c0e28cf1  ./scripts/clean_reproduce.sh
+7753fe41d61b1da6d66ac14fb56d69ef4bd93854082f030229a4c6748b1ca5d8  ./scripts/make_manifests.sh
+e3a41b3973fcc586cab1b0e8e150c21f76419d4178b5fa90bc6de4a48fdc3889  ./scripts/mutation_tests.py
+e9f6c9fd4340e36365bd7aae1af81503f13b1d2977a090d1d065d5cbda0abcc9  ./scripts/run_all.sh
+056e6e2334d98f86ac675e83b037be37cdf9dcf14690236bcbf926f31aa6cb72  ./scripts/sync_narrative.py
+3c85aa50efa6ee696f1ec791ea4f32289f484a53a53c9bec172135e4445244d9  ./scripts/verify_digests.sh
+wrote outputs/SHA256SUMS (5 files)
+5a83fe2379e13c4ca4c9c71029754413bac918dcc88cc79bf8f96eba42f47750  results.json
+f2258fa7a919ca3004b5259a2b5ceca4dba93a0c3d7b92d38e624274da75b7e8  inventory.txt
+17d0172f37c68014168355a801c1c086533162252d25857d375c266012388e2a  provenance.json
+703b1cc17da5ecb40400286fba17261575639f9539a63422203d0e4d5cf9543b  selftest.log
+aa23861e8db5b834b5daf2d3d8816ed4143c9c5103001aacb41bc1fc0d3187de  audit.log
+wrote outputs/SNAPSHOT-SHA256SUMS (8 files)
+124bad27d56de6925e0252d865e93d88d8f27fb4607affd9411ea44a44f2ac58  reports/remediation-guide.md
+2766ddb2b0682ee53791667e83a6962bded597a904ef5dafbf21701af930b2f2  reports/failure-modes.md
+295a27322d3547ca63711ade3da9b1e7b3d557b4cd9d2d5a62790de71d872286  README.md
+50ec32b4ecdb5824be8c465fe856f96e9737c35946ffd5b50d1c83b52679d1c0  reports/inventory.md
+5d4c21601c9c2ee2f5c7e304972bd66ce14e704cca3a31806fa26b1b688aff8d  reports/gap-analysis.md
+642db5607486d17697a5ccbfcc2cbe71df7f8bdc86a6eafcc691099bdbe2cbe0  reports/research-report.md
+bdd22bb0340ff6c4f0b2622c6c574aad821580365c121d4a0a10254ae014c944  reports/claim-index.md
+fabeec3ae49d26254eb05553673346a1cd7d5e49464ab89c872912ce0385c95c  index.html
+wrote MANIFESTS.md
+
+--- 4. verify digests (root + per-outputs; snapshot skipped mid-run) ---
+--- root manifest ---
+./.github/workflows/reproduce.yml: OK
+./.gitignore: OK
+./CITATIONS.md: OK
+./LICENSE: OK
+./audit/parameters.py: OK
+./audit/run_audit.py: OK
+./audit/selftest.py: OK
+./outputs/audit.log: OK
+./outputs/inventory.txt: OK
+./outputs/provenance.json: OK
+./outputs/results.json: OK
+./outputs/selftest.log: OK
+./scripts/check_claims.py: OK
+./scripts/check_narrative.py: OK
+./scripts/clean_reproduce.sh: OK
+./scripts/make_manifests.sh: OK
+./scripts/mutation_tests.py: OK
+./scripts/run_all.sh: OK
+./scripts/sync_narrative.py: OK
+./scripts/verify_digests.sh: OK
+--- per-outputs manifest ---
+results.json: OK
+inventory.txt: OK
+provenance.json: OK
+selftest.log: OK
+audit.log: OK
+--- snapshot manifest SKIPPED (mid-run; see header) ---
+
+--- 5. mutation tests (broken source must FAIL) ---
+=== mutation tests (broken source must FAIL) ===
+  baseline (unmutated fixture): harness exit 0; failed: (none); skipped: ['pin/head']
+  DETECTED claim_citation_corrupted (DEFAULT_BASE_PORT renamed): harness exit 1; failed checks: ['topo/base-port'] (expected marker: topo/base-port)
+  DETECTED quorum_formula_changed ((2n/3)+1 -> +2): harness exit 1; failed checks: ['consensus/quorum-formula'] (expected marker: consensus/quorum-formula)
+  DETECTED static_source_check_removed (plaintext quote deleted): harness exit 1; failed checks: ['plaintext/quote'] (expected marker: plaintext/quote)
+  DETECTED vote_posture_flipped (fastswap posture gated): harness exit 1; failed checks: ['rpc/inventory-json-postures', 'vote/fastswap-posture'] (expected marker: vote/fastswap-posture)
+  DETECTED timeout_vote_gate_flipped (finality switch off): harness exit 1; failed checks: ['vote/timeout-finality-switch'] (expected marker: vote/timeout-finality-switch)
+  DETECTED envelope_registry_check_removed (registry error renamed): harness exit 1; failed checks: ['env/registry-key-check'] (expected marker: env/registry-key-check)
+  DETECTED rpc_count_flipped (EXPECTED total 177 -> 176): harness exit 1; failed checks: ['tables/inventory-sum', 'rpc/inventory-json-total'] (expected marker: rpc/inventory-json-total)
+  DETECTED expected_sdk_count_wrong (EXPECTED sdk consts 111 -> 110): harness exit 1; failed checks: ['rpc/sdk-consts-total'] (expected marker: rpc/sdk-consts-total)
+
+RESULT: all 8 mutations DETECTED
+
+=== run_all.sh main pipeline: ALL STEPS PASSED ===

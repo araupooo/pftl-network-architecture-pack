@@ -1,0 +1,43 @@
+{
+  "absence": {
+    "apikey_hits": 0,
+    "discovery_hits": 0,
+    "keepalive_hits": 0,
+    "scoring_hits": 0
+  },
+  "checks": {
+    "failed": 0,
+    "failed_ids": [],
+    "passed": 132,
+    "skipped": 0,
+    "total": 132
+  },
+  "counts": {
+    "quorum_n6": 5,
+    "tools_entries": 20,
+    "topic_constants": 8,
+    "transport_subcommands": 18,
+    "validators_observed": 6
+  },
+  "harness": "audit/run_audit.py (stdlib only; reads the checkout as text, never runs git)",
+  "inventory": {
+    "generated_utc": "2026-12-01T10:04:43Z",
+    "git_dirty": true,
+    "git_revision": "e4be40e8cf03cd33dea9b61954d1c7ae6af8c369",
+    "schema": "postfiat-rpc-method-inventory-v2",
+    "sdk_method_consts_total": 111,
+    "total_methods": 177
+  },
+  "pack": "PFTL network-architecture and agent-integration evidence pack",
+  "pin": {
+    "commit": "719b949adf682bc5675045b649af1031f095ab7f",
+    "commit_short": "719b949a",
+    "head_verified": true,
+    "parent": "e1bdf889ee4fca04b5008b5d180a9f40c409411d",
+    "parent_short": "e1bdf889",
+    "source_files": 46,
+    "source_files_total": 46,
+    "subject": "chore(lane-export): record pft-lane-export SP1 guest identity at e1bdf889e (#499)"
+  },
+  "source_files_read": 46
+}
